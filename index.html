@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beyond the Score | AI Resume Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2e;
+      --panel-light: #19243b;
+      --text: #eef3ff;
+      --muted: #9eabc4;
+      --accent: #8b7cff;
+      --accent2: #44d7bd;
+      --border: rgba(255,255,255,.1);
+      --danger: #ff7d91;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 80% 0%, rgba(139,124,255,.16), transparent 30%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, select, input { font: inherit; }
+
+    .container { width: min(1120px, 92%); margin: auto; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(11,16,32,.86);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand { font-weight: 800; letter-spacing: -.5px; font-size: 1.15rem; }
+    .brand span { color: var(--accent2); }
+    .nav-links { display: flex; gap: 24px; color: var(--muted); font-size: .95rem; }
+    .nav-links a:hover { color: white; }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, var(--accent), #6b5cf5);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s, opacity .2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn.secondary {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .hero { padding: 86px 0 70px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent2);
+      background: rgba(68,215,189,.09);
+      border: 1px solid rgba(68,215,189,.2);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: .82rem;
+      font-weight: 700;
+    }
+    h1 {
+      font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+      line-height: 1.04;
+      letter-spacing: -2px;
+      margin: 22px 0;
+    }
+    h1 span { color: var(--accent2); }
+    .hero p { color: var(--muted); line-height: 1.8; max-width: 590px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+    .preview {
+      background: linear-gradient(145deg, rgba(139,124,255,.13), rgba(68,215,189,.05));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.25);
+    }
+    .preview-top { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; }
+    .score-row { display: flex; align-items: center; gap: 22px; margin: 28px 0; }
+    .score-circle {
+      width: 112px; height: 112px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: conic-gradient(var(--accent2) 0 78%, #26324b 78% 100%);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .score-circle::before {
+      content: ""; position: absolute; inset: 9px;
+      border-radius: 50%; background: var(--panel);
+    }
+    .score-circle strong { position: relative; font-size: 1.8rem; }
+    .mini-bars { display: grid; gap: 12px; flex: 1; }
+    .bar-label { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); }
+    .bar { height: 7px; border-radius: 99px; background: #26324b; overflow: hidden; margin-top: 6px; }
+    .bar i { display: block; height: 100%; background: var(--accent2); border-radius: inherit; }
+    .preview-note { color: var(--muted); font-size: .82rem; }
+
+    section { padding: 70px 0; }
+    .section-heading { text-align: center; max-width: 700px; margin: 0 auto 38px; }
+    .section-heading h2 { font-size: clamp(1.8rem, 3.5vw, 2.7rem); margin: 0 0 12px; }
+    .section-heading p { color: var(--muted); line-height: 1.7; }
+
+    .features {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    }
+    .feature, .card {
+      background: rgba(18,26,46,.88);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .feature .icon { font-size: 1.6rem; }
+    .feature h3 { margin: 16px 0 8px; }
+    .feature p { color: var(--muted); line-height: 1.65; margin: 0; }
+
+    .analyzer-wrap {
+      display: grid; grid-template-columns: .85fr 1.15fr; gap: 22px; align-items: start;
+    }
+    .card h3 { margin-top: 0; }
+    .field { margin: 18px 0; }
+    .field label { display: block; font-size: .9rem; margin-bottom: 8px; color: #d9e2f7; }
+    select, input[type="file"] {
+      width: 100%; padding: 13px; color: var(--text);
+      background: #0d1426; border: 1px solid var(--border); border-radius: 11px;
+    }
+    select option { background: #0d1426; }
+    .drop-zone {
+      border: 1.5px dashed rgba(139,124,255,.55);
+      border-radius: 15px; padding: 24px 16px; text-align: center;
+      background: rgba(139,124,255,.05);
+    }
+    .drop-zone p { color: var(--muted); font-size: .88rem; }
+    .file-name { color: var(--accent2); font-size: .88rem; overflow-wrap: anywhere; }
+    .hint { color: var(--muted); font-size: .78rem; line-height: 1.5; }
+    .status { margin-top: 14px; color: var(--accent2); font-size: .9rem; min-height: 22px; }
+
+    .results { display: none; }
+    .results.visible { display: block; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .metric {
+      background: var(--panel-light); padding: 18px; border-radius: 14px;
+    }
+    .metric span { color: var(--muted); font-size: .82rem; }
+    .metric strong { display: block; font-size: 1.8rem; margin-top: 8px; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .tag {
+      background: rgba(139,124,255,.13); color: #c9c2ff;
+      border: 1px solid rgba(139,124,255,.25);
+      border-radius: 999px; padding: 7px 10px; font-size: .8rem;
+    }
+    .result-block { margin-top: 20px; }
+    .result-block p, .result-block li { color: var(--muted); line-height: 1.65; }
+    .result-block ul { padding-left: 20px; }
+    .demo-warning {
+      border-left: 3px solid var(--accent2); padding: 10px 14px;
+      background: rgba(68,215,189,.07); color: var(--muted);
+      font-size: .85rem; line-height: 1.6; margin-bottom: 18px;
+    }
+
+    footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: .85rem; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    @media (max-width: 800px) {
+      .hero-grid, .analyzer-wrap { grid-template-columns: 1fr; }
+      .features { grid-template-columns: repeat(2, 1fr); }
+      .hero { padding-top: 60px; }
+    }
+    @media (max-width: 560px) {
+      .nav-links { display: none; }
+      .features, .result-grid { grid-template-columns: 1fr; }
+      h1 { letter-spacing: -1px; }
+      .score-row { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">Beyond<span> the Score</span></a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#analyzer">Analyzer</a>
+        <a href="#about">About</a>
+      </nav>
+      <a class="btn" href="#analyzer">Try Demo</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">✦ AI-powered career companion</div>
+          <h1>Your resume is more than a <span>score.</span></h1>
+          <p>
+            Discover your strengths, identify skill gaps, and prepare for your next
+            opportunity with a clear, actionable resume review experience.
+          </p>
+          <div class="hero-actions">
+            <a class="btn" href="#analyzer">Analyze My Resume</a>
+            <a class="btn secondary" href="#features">Explore Features</a>
+          </div>
+        </div>
+
+        <div class="preview" aria-label="Illustrative resume analysis preview">
+          <div class="preview-top"><span>RESUME INSIGHTS</span><span>DEMO PREVIEW</span></div>
+          <div class="score-row">
+            <div class="score-circle"><strong>78</strong></div>
+            <div class="mini-bars">
+              <div><div class="bar-label"><span>Skills match</span><span>82%</span></div><div class="bar"><i style="width:82%"></i></div></div>
+              <div><div class="bar-label"><span>Experience</span><span>70%</span></div><div class="bar"><i style="width:70%"></i></div></div>
+              <div><div class="bar-label"><span>Presentation</span><span>88%</span></div><div class="bar"><i style="width:88%"></i></div></div>
+            </div>
+          </div>
+          <p class="preview-note">Illustrative values only — not generated from a real resume.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Everything you need to move forward</h2>
+          <p>Turn resume feedback into practical next steps for your career journey.</p>
+        </div>
+        <div class="features">
+          <article class="feature"><div class="icon">📄</div><h3>Resume Review</h3><p>Review resume structure and discover areas that may need attention.</p></article>
+          <article class="feature"><div class="icon">🎯</div><h3>Role Matching</h3><p>Explore how your skills relate to a selected target role.</p></article>
+          <article class="feature"><div class="icon">🧩</div><h3>Skill Gap Insights</h3><p>Identify skills to learn and build a focused improvement plan.</p></article>
+          <article class="feature"><div class="icon">🛠️</div><h3>Actionable Suggestions</h3><p>Get practical ideas for improving resume clarity and impact.</p></article>
+          <article class="feature"><div class="icon">🎤</div><h3>Interview Practice</h3><p>Prepare with example questions related to your chosen career path.</p></article>
+          <article class="feature"><div class="icon">🚀</div><h3>Career Growth</h3><p>Use your insights to plan learning and project-building steps.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="analyzer">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Try the resume analyzer</h2>
+          <p>Choose a target role and select a resume file to view a sample analysis.</p>
+        </div>
+
+        <div class="analyzer-wrap">
+          <div class="card">
+            <h3>Upload your resume</h3>
+            <div class="demo-warning">
+              Demo mode: this page does not upload or read your file. The result is sample
+              content and is not based on your resume.
+            </div>
+            <div class="field">
+              <label for="role">Target role</label>
+              <select id="role">
+                <option value="frontend">Frontend Developer</option>
+                <option value="backend">Backend Developer</option>
+                <option value="data">Data Analyst</option>
+                <option value="fullstack">Full Stack Developer</option>
+                <option value="software">Software Engineer</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="resume">Resume file (PDF or DOCX)</label>
+              <div class="drop-zone">
+                <div style="font-size:2rem">⬆️</div>
+                <p>Select a resume from your device</p>
+                <input id="resume" type="file" accept=".pdf,.docx" />
+                <div id="fileName" class="file-name">No file selected</div>
+              </div>
+            </div>
+            <p class="hint">For this demo, only the file name is shown. Your file stays in your browser.</p>
+            <button id="analyzeBtn" class="btn" style="width:100%">Show Demo Analysis</button>
+            <div id="status" class="status" role="status"></div>
+          </div>
+
+          <div class="card results" id="results">
+            <h3>Sample analysis</h3>
+            <div class="demo-warning">These are example insights for demonstration only.</div>
+            <div class="result-grid">
+              <div class="metric"><span>Illustrative match</span><strong id="matchScore">78%</strong></div>
+              <div class="metric"><span>Suggested focus areas</span><strong>3</strong></div>
+            </div>
+            <div class="result-block">
+              <h4>Skills to explore</h4>
+              <div class="tag-list" id="skills"></div>
+            </div>
+            <div class="result-block">
+              <h4>Suggested next steps</h4>
+              <ul id="suggestions"></ul>
+            </div>
+            <div class="result-block">
+              <h4>Practice interview questions</h4>
+              <ul id="questions"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Beyond a number</h2>
+          <p>
+            A resume score is only one signal. Your projects, learning, communication,
+            and experience also matter. Use feedback as a guide—not as a final judgment.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 Beyond the Score</span>
+      <span>Resume Analyzer — Frontend Demo</span>
+    </div>
+  </footer>
+
+  <script>
+    const roleData = {
+      frontend: {
+        score: 78,
+        skills: ["JavaScript", "React", "Responsive Design", "Accessibility"],
+        suggestions: [
+          "Build a responsive project and add a clear README.",
+          "Practice explaining component state and props.",
+          "Show project outcomes and your contribution on your resume."
+        ],
+        questions: [
+          "What is the difference between state and props in React?",
+          "How would you make a website accessible?",
+          "How do you debug a layout that breaks on mobile?"
+        ]
+      },
+      backend: {
+        score: 74,
+        skills: ["REST APIs", "Databases", "Authentication", "Testing"],
+        suggestions: [
+          "Build a small REST API and document its endpoints.",
+          "Practice database relationships and query fundamentals.",
+          "Add tests and explain how you handle errors."
+        ],
+        questions: [
+          "What makes an API RESTful?",
+          "How would you design authentication for an application?",
+          "How do you investigate a slow database query?"
+        ]
+      },
+      data: {
+        score: 76,
+        skills: ["SQL", "Data Cleaning", "Visualization", "Statistics"],
+        suggestions: [
+          "Create a small analysis project using a public dataset.",
+          "Practice writing SQL joins and aggregate queries.",
+          "Explain insights with charts and clear business context."
+        ],
+        questions: [
+          "How do you handle missing values in a dataset?",
+          "When would you use GROUP BY in SQL?",
+          "How would you explain a trend to a non-technical audience?"
+        ]
+      },
+      fullstack: {
+        score: 72,
+        skills: ["React", "APIs", "Backend", "Database Design"],
+        suggestions: [
+          "Build a small full-stack app with a documented API.",
+          "Practice connecting frontend forms to backend endpoints.",
+          "Describe the architecture and trade-offs of your project."
+        ],
+        questions: [
+          "How does data flow from a frontend to a database?",
+          "How would you handle API errors in the UI?",
+          "How would you protect sensitive application data?"
+        ]
+      },
+      software: {
+        score: 75,
+        skills: ["Data Structures", "Algorithms", "Testing", "Git"],
+        suggestions: [
+          "Practice explaining your approach before writing code.",
+          "Build a project that demonstrates problem-solving.",
+          "Review testing, version control, and code readability."
+        ],
+        questions: [
+          "How do you choose a data structure for a problem?",
+          "How would you test a function with edge cases?",
+          "Tell me about a technical problem you solved."
+        ]
+      }
+    };
+
+    const resumeInput = document.getElementById("resume");
+    const fileName = document.getElementById("fileName");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+    const roleSelect = document.getElementById("role");
+
+    resumeInput.addEventListener("change", () => {
+      const file = resumeInput.files[0];
+
+      if (!file) {
+        fileName.textContent = "No file selected";
+        return;
+      }
+
+      const validExtension = /\.(pdf|docx)$/i.test(file.name);
+      if (!validExtension) {
+        fileName.textContent = "Please select a PDF or DOCX file.";
+        resumeInput.value = "";
+        return;
+      }
+
+      fileName.textContent = file.name;
+      status.textContent = "";
+    });
+
+    analyzeBtn.addEventListener("click", () => {
+      const file = resumeInput.files[0];
+
+      if (!file) {
+        status.textContent = "Please select a PDF or DOCX file first.";
+        return;
+      }
+
+      const data = roleData[roleSelect.value];
+      document.getElementById("matchScore").textContent = data.score + "%";
+
+      document.getElementById("skills").innerHTML = data.skills
+        .map(skill => `<span class="tag">${escapeHtml(skill)}</span>`)
+        .join("");
+
+      document.getElementById("suggestions").innerHTML = data.suggestions
+        .map(item => `<li>${escapeHtml(item)}</li>`)
+        .join("");
+
+      document.getElementById("questions").innerHTML = data.questions
+        .map(item => `<li>${escapeHtml(item)}</li>`)
+        .join("");
+
+      results.classList.add("visible");
+      status.textContent = "Sample analysis displayed. It is not based on your file.";
+      results.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+  </script>
+</body>
+</html>
